@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Playlist switches</title>
+  <style>
+    body { font-family: sans-serif; max-width: 30rem; margin: 2rem auto; padding: 0 1rem; }
+    label { display: block; padding: 0.75rem 0; font-size: 1.2rem; }
+    input[type="checkbox"] { width: 1.5rem; height: 1.5rem; vertical-align: middle; }
+  </style>
+</head>
+<body>
+  <h1>Playlist switches</h1>
+
+  <form id="key-form">
+    <label for="key">GitHub key</label>
+    <input type="password" id="key" autocomplete="current-password" required>
+    <button>Load playlists</button>
+  </form>
+
+  <p id="message" role="status"></p>
+  <div id="all-buttons" hidden>
+  <button id="all-on">All on</button>
+  <button id="all-off">All off</button>
+  <button id="forget">Forget my key</button>
+</div>
+  <div id="list"></div>
+  <button id="save" hidden>Save changes</button>
+
+  <script>
+    const repoUrl = "https://api.github.com/repos/oracle359/playlist-sync";
+
+    const form = document.getElementById("key-form");
+    const keyBox = document.getElementById("key");
+    const message = document.getElementById("message");
+    const list = document.getElementById("list");
+    const saveButton = document.getElementById("save");
+
+    let changes = {};
+
+    // Send a request to GitHub, using the key
+    async function askGitHub(path, options = {}) {
+      const reply = await fetch(repoUrl + path, {
+        cache: "no-store",
+        ...options,
+        headers: {
+          Authorization: `Bearer ${keyBox.value.trim()}`,
+          Accept: "application/vnd.github.raw+json",
+          "X-GitHub-Api-Version": "2026-03-10"
+        }
+      });
+      if (!reply.ok) {
+        throw new Error(`GitHub gave error ${reply.status}`);
+      }
+      return reply.json();
+    }
+
+    // Start the Save switches workflow, then wait for it to finish
+    async function saveChanges() {
+      const started = await askGitHub("/actions/workflows/switches.yml/dispatches", {
+        method: "POST",
+        body: JSON.stringify({
+          ref: "main",
+          inputs: { changes: JSON.stringify(changes) }
+        })
+      });
+
+      for (let check = 0; check < 40; check++) {
+        await new Promise((resolve) => setTimeout(resolve, 3000));
+        const run = await askGitHub(`/actions/runs/${started.workflow_run_id}`);
+        if (run.status === "completed") {
+          if (run.conclusion !== "success") {
+            throw new Error("The workflow didn't finish properly");
+          }
+          return;
+        }
+      }
+      throw new Error("GitHub is taking a long time, so check your Actions page");
+    }
+
+    // Make one tick box per playlist
+    function showPlaylists(playlists) {
+      list.replaceChildren();
+
+      for (const playlist of playlists) {
+        const box = document.createElement("input");
+        box.type = "checkbox";
+        box.checked = playlist.enabled;
+        box.addEventListener("change", () => {
+          changes[playlist.spotify_url] = box.checked;
+          saveButton.hidden = false;
+        });
+
+        const label = document.createElement("label");
+        label.append(box, " ", playlist.name);
+        list.append(label);
+      }
+    }
+  function setAll(on) {
+  if (saveButton.disabled) return;
+  for (const box of list.querySelectorAll("input")) {
+    if (box.checked !== on) box.click();
+  }
+} 
+
+  document.getElementById("all-on").addEventListener("click", () => setAll(true));
+  document.getElementById("all-off").addEventListener("click", () => setAll(false));
+  
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      message.textContent = "Loading...";
+
+      try {
+        const playlists = await askGitHub("/contents/playlists.json");
+        showPlaylists(playlists);
+        form.hidden = true;
+        const key = keyBox.value.trim();
+if (localStorage.getItem("playlist-key") !== key) {
+  const isPrivate = confirm("Is this your own private device?\n\nOK: remember my key here\nCancel: don't save it");
+  if (isPrivate) localStorage.setItem("playlist-key", key);
+}
+        document.getElementById("all-buttons").hidden = false;
+        message.textContent = `${playlists.length} playlists loaded`;
+      } catch (error) {
+        message.textContent = `Couldn't load your playlists. ${error.message}`;
+      }
+    });
+
+    saveButton.addEventListener("click", async () => {
+      message.textContent = "Saving...";
+      saveButton.disabled = true;
+      list.inert = true;
+
+      try {
+        await saveChanges();
+        changes = {};
+        saveButton.hidden = true;
+        message.textContent = "Saved";
+      } catch (error) {
+        message.textContent = `Couldn't save. ${error.message}`;
+      }
+
+      saveButton.disabled = false;
+      list.inert = false;
+    });
+    document.getElementById("forget").addEventListener("click", () => {
+  localStorage.removeItem("playlist-key");
+  location.reload();
+});
+
+const savedKey = localStorage.getItem("playlist-key");
+if (savedKey) {
+  keyBox.value = savedKey;
+  form.requestSubmit();
+}
+  </script>
+</body>
+</html>
