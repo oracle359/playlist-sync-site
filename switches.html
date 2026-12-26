@@ -28,6 +28,11 @@
   <div id="list"></div>
   <button id="save" hidden>Save changes</button>
 
+  <h2>Make a YouTube copy</h2>
+  <button id="spotify-button">Show my Spotify playlists</button>
+  <p id="spotify-message" role="status"></p>
+  <ol id="spotify-list"></ol>
+
   <script>
     const repoUrl = "https://api.github.com/repos/oracle359/playlist-sync";
 
@@ -116,10 +121,10 @@
         showPlaylists(playlists);
         form.hidden = true;
         const key = keyBox.value.trim();
-if (localStorage.getItem("playlist-key") !== key) {
-  const isPrivate = confirm("Is this your own private device?\n\nOK: remember my key here\nCancel: don't save it");
-  if (isPrivate) localStorage.setItem("playlist-key", key);
-}
+        if (localStorage.getItem("playlist-key") !== key) {
+          const isPrivate = confirm("Is this your own private device?\n\nOK: remember my key here\nCancel: don't save it");
+          if (isPrivate) localStorage.setItem("playlist-key", key);
+        }
         document.getElementById("all-buttons").hidden = false;
         message.textContent = `${playlists.length} playlists loaded`;
       } catch (error) {
@@ -144,16 +149,18 @@ if (localStorage.getItem("playlist-key") !== key) {
       saveButton.disabled = false;
       list.inert = false;
     });
-    document.getElementById("forget").addEventListener("click", () => {
-  localStorage.removeItem("playlist-key");
-  location.reload();
-});
 
-const savedKey = localStorage.getItem("playlist-key");
-if (savedKey) {
-  keyBox.value = savedKey;
-  form.requestSubmit();
-}
+    document.getElementById("forget").addEventListener("click", () => {
+      localStorage.removeItem("playlist-key");
+      location.reload();
+    });
+
+    const savedKey = localStorage.getItem("playlist-key");
+    if (savedKey) {
+      keyBox.value = savedKey;
+      form.requestSubmit();
+    }
   </script>
+  <script src="spotify.js"></script>
 </body>
 </html>
