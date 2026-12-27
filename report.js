@@ -2,6 +2,8 @@ const reportMessage = document.getElementById("report-message");
 const reportList = document.getElementById("report-list");
 const reportFixes = document.getElementById("report-fixes");
 const reportWarning = document.getElementById("report-warning");
+const markedCount = document.getElementById("marked-count");
+const markedSongs = document.getElementById("marked-songs");
 
 // Turn 1 into "1 song" and 2 into "2 songs"
 function countSongs(number) {
@@ -55,6 +57,17 @@ async function checkNightly(finished) {
   }
 }
 
+// List the songs I've marked as not on YouTube, in case they turn up later
+async function showMarked() {
+  // There's no file until I mark my first song, so start with an empty list
+  const marked = await askGitHub("/contents/not_on_youtube.json").catch(() => ({}));
+  const songs = Object.entries(marked).map(([id, song]) => {
+    return { id: id, title: song.title, artist: song.artist, options: [], marked: true };
+  });
+  markedCount.textContent = `Not on YouTube: ${countSongs(songs.length)}`;
+  showFixes(markedSongs, songs, showReport);
+}
+
 async function showReport() {
   reportMessage.textContent = "Loading...";
 
@@ -78,6 +91,7 @@ async function showReport() {
     }
     reportMessage.textContent = `${finished}. Playlists with nothing to report: ${unchanged}`;
     showFixes(reportFixes, missing, showReport);
+    await showMarked();
     await checkNightly(report.finished);
   } catch (error) {
     reportMessage.textContent = `Couldn't load the report. ${error.message}`;

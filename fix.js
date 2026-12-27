@@ -46,7 +46,16 @@ function makeSong(song, group, choices) {
     area.append(label, makeLink("Check it", `https://music.youtube.com/watch?v=${option.video_id}`));
   }
 
-  const { button, label } = makeChoice(group, "None of these, use this link:");
+  // Songs already on my "Not on YouTube" list only need the link box
+  if (!song.marked) {
+    const none = makeChoice(group, "It isn't on YouTube");
+    none.button.addEventListener("change", () => {
+      choices[song.id] = "none";
+    });
+    area.append(none.label);
+  }
+
+  const { button, label } = makeChoice(group, "Use this link:");
   const linkBox = document.createElement("input");
   linkBox.type = "url";
   linkBox.placeholder = "Paste a YouTube link";
@@ -79,7 +88,7 @@ function makeSong(song, group, choices) {
 async function saveFixes(box, choices, note, afterSync) {
   const total = Object.keys(choices).length;
   if (total === 0) {
-    note.textContent = "Choose a song or paste a link first";
+    note.textContent = "Choose an answer or paste a link first";
     return;
   }
 
