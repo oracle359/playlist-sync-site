@@ -10,6 +10,9 @@
     input[type="checkbox"] { width: 1.5rem; height: 1.5rem; vertical-align: middle; }
     nav a { display: inline-block; padding: 0.75rem 1rem; }
     nav a.current { font-weight: bold; border-bottom: 3px solid; }
+    fieldset { margin: 1rem 0; }
+    legend { font-weight: bold; }
+    input[type="url"] { box-sizing: border-box; width: 100%; padding: 0.75rem; font-size: 1rem; }
     #save { position: sticky; bottom: 1rem; padding: 0.75rem 1rem; font-size: 1.2rem; }
   </style>
 </head>
@@ -56,6 +59,7 @@
       <p><a id="copy-link" target="_blank" rel="noopener"></a></p>
       <button id="copy-button">Copy link</button>
     </div>
+    <div id="copy-fixes"></div>
     <p><a href="#spotify">Pick a different one</a></p>
   </section>
 
@@ -63,6 +67,7 @@
     <h2>Last sync</h2>
     <p id="report-message" role="status"></p>
     <div id="report-list"></div>
+    <div id="report-fixes"></div>
   </section>
 
   <script>
@@ -191,6 +196,7 @@
     }
   </script>
   <script src="spotify.js"></script>
+  <script src="fix.js"></script>
   <script src="copy.js"></script>
   <script src="report.js"></script>
   <script src="screens.js"></script>

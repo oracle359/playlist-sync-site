@@ -1,5 +1,6 @@
 const reportMessage = document.getElementById("report-message");
 const reportList = document.getElementById("report-list");
+const reportFixes = document.getElementById("report-fixes");
 
 // Turn 1 into "1 song" and 2 into "2 songs"
 function countSongs(number) {
@@ -39,6 +40,7 @@ async function showReport() {
 
   try {
     const report = await askGitHub("/contents/report.json");
+    const missing = await askGitHub("/contents/missing.json");
     const finished = new Date(report.finished).toLocaleString("en-GB", {
       dateStyle: "full",
       timeStyle: "short"
@@ -55,6 +57,7 @@ async function showReport() {
       }
     }
     reportMessage.textContent = `${finished}. Playlists with nothing to report: ${unchanged}`;
+    showFixes(reportFixes, missing);
   } catch (error) {
     reportMessage.textContent = `Couldn't load the report. ${error.message}`;
   }

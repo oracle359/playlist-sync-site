@@ -3,6 +3,7 @@ const copyMessage = document.getElementById("copy-message");
 const copyResult = document.getElementById("copy-result");
 const copyLink = document.getElementById("copy-link");
 const copyButton = document.getElementById("copy-button");
+const copyFixes = document.getElementById("copy-fixes");
 
 // Look in playlists.json for a playlist's YouTube copy
 async function findCopy(spotifyId) {
@@ -20,6 +21,7 @@ makeButton.addEventListener("click", async () => {
   const playlist = chosen;
   makeButton.disabled = true;
   copyResult.hidden = true;
+  copyFixes.replaceChildren();
   copyMessage.textContent = `Making ${playlist.name}. This can take a minute or two...`;
 
   try {
@@ -39,9 +41,17 @@ makeButton.addEventListener("click", async () => {
       copyMessage.textContent = `Couldn't make ${playlist.name}. Check it's public on Spotify, then try again.`;
     } else {
       showLink(copy);
-      copyMessage.textContent = finished
-        ? `${playlist.name} is ready to send`
-        : `${playlist.name} was made, but some songs may be missing. The nightly sync will add them.`;
+      const missing = await askGitHub("/contents/missing.json");
+      const songs = missing.filter((song) => song.playlist === copy.name);
+      showFixes(copyFixes, songs);
+
+      if (!finished) {
+        copyMessage.textContent = `${playlist.name} was made, but some songs may be missing. The nightly sync will add them.`;
+      } else if (songs.length > 0) {
+        copyMessage.textContent = `${playlist.name} was made, but ${countSongs(songs.length)} couldn't be found`;
+      } else {
+        copyMessage.textContent = `${playlist.name} is ready to send`;
+      }
     }
   } catch (error) {
     copyMessage.textContent = `Something went wrong. ${error.message}`;
@@ -59,6 +69,7 @@ copyButton.addEventListener("click", async () => {
 addEventListener("hashchange", () => {
   if (location.hash === "#spotify" && !makeButton.disabled) {
     copyResult.hidden = true;
+    copyFixes.replaceChildren();
     copyMessage.textContent = "";
   }
 });
