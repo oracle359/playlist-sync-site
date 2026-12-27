@@ -57,7 +57,7 @@ async function showReport() {
       }
     }
     reportMessage.textContent = `${finished}. Playlists with nothing to report: ${unchanged}`;
-    showFixes(reportFixes, missing);
+    showFixes(reportFixes, missing, showReport);
   } catch (error) {
     reportMessage.textContent = `Couldn't load the report. ${error.message}`;
   }

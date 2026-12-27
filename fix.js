@@ -75,8 +75,26 @@ function makeSong(song, group, choices) {
   return area;
 }
 
-// Fill a box on any screen with the missing songs, and return my choices
-function showFixes(box, songs) {
+// Send my choices to GitHub, wait for the sync, then update the screen
+async function saveFixes(choices, note, afterSync) {
+  if (Object.keys(choices).length === 0) {
+    note.textContent = "Choose a song or paste a link first";
+    return;
+  }
+
+  note.textContent = "Saving and syncing. This can take a minute or two...";
+  document.body.inert = true;
+  try {
+    await runWorkflow("fix.yml", { choices: JSON.stringify(choices) });
+    await afterSync();
+  } catch (error) {
+    note.textContent = `Something went wrong. ${error.message}`;
+  }
+  document.body.inert = false;
+}
+
+// Fill a box on any screen with the missing songs and a save button
+function showFixes(box, songs, afterSync) {
   const choices = {};
   const shown = [];
   box.replaceChildren();
@@ -86,5 +104,12 @@ function showFixes(box, songs) {
     shown.push(song.id);
     box.append(makeSong(song, `${box.id}-${song.id}`, choices));
   }
-  return choices;
+  if (shown.length === 0) return;
+
+  const button = document.createElement("button");
+  button.textContent = "Save and sync";
+  const note = document.createElement("p");
+  note.setAttribute("role", "status");
+  button.addEventListener("click", () => saveFixes(choices, note, afterSync));
+  box.append(button, note);
 }
