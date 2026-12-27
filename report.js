@@ -10,6 +10,9 @@ function countSongs(number) {
 
 // List what happened to one playlist, or nothing if it didn't change
 function describe(result) {
+  if (result.deleted) {
+    return ["Deleted on YouTube, so taken off your switches"];
+  }
   if (result.skipped) {
     return [`Skipped, as Spotify gave error ${result.skipped}`];
   }

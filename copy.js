@@ -77,3 +77,8 @@ addEventListener("hashchange", () => {
     copyMessage.textContent = "";
   }
 });
+
+// Warn me before I refresh or close the page while a copy is being made
+addEventListener("beforeunload", (event) => {
+  if (makeButton.disabled) event.preventDefault();
+});
