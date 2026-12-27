@@ -85,12 +85,14 @@ function makeSong(song, group, choices) {
 }
 
 // Send my choices to GitHub, wait for the sync, then update the screen
-async function saveFixes(box, choices, note, afterSync) {
+async function saveFixes(box, choices, note, afterSync, preview) {
   const total = Object.keys(choices).length;
   if (total === 0) {
     note.textContent = "Choose an answer or paste a link first";
     return;
   }
+  // On the Wrong songs screen, check I'm happy with the swap first
+  if (preview && !confirm(preview(choices))) return;
 
   note.textContent = "Saving and syncing. This can take a minute or two...";
   document.body.inert = true;
@@ -110,8 +112,8 @@ async function saveFixes(box, choices, note, afterSync) {
   document.body.inert = false;
 }
 
-// Fill a box on any screen with the missing songs and a save button
-function showFixes(box, songs, afterSync) {
+// Fill a box on any screen with songs to fix and a save button
+function showFixes(box, songs, afterSync, preview) {
   const choices = {};
   const shown = [];
   box.replaceChildren();
@@ -127,6 +129,6 @@ function showFixes(box, songs, afterSync) {
   button.textContent = "Save and sync";
   const note = document.createElement("p");
   note.setAttribute("role", "status");
-  button.addEventListener("click", () => saveFixes(box, choices, note, afterSync));
+  button.addEventListener("click", () => saveFixes(box, choices, note, afterSync, preview));
   box.append(button, note);
 }

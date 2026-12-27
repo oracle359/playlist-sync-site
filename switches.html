@@ -15,6 +15,10 @@
     .done { padding: 1rem; background: #d8f3dc; color: #123d1f; font-weight: bold; }
     legend { font-weight: bold; }
     input[type="url"] { box-sizing: border-box; width: 100%; padding: 0.75rem; font-size: 1rem; }
+    #playlist-box { box-sizing: border-box; width: 100%; padding: 0.75rem; font-size: 1rem; }
+    #wrong-songs { list-style: none; padding: 0; }
+    #wrong-songs button { display: block; width: 100%; padding: 0.75rem; font-size: 1rem; text-align: left; }
+    #wrong-songs small { display: block; padding: 0.25rem 0.75rem 1rem; }
     #save { position: sticky; bottom: 1rem; padding: 0.75rem 1rem; font-size: 1.2rem; }
   </style>
 </head>
@@ -25,6 +29,7 @@
     <a href="#switches">Switches</a>
     <a href="#spotify">New copy</a>
     <a href="#report">Last sync</a>
+    <a href="#wrong">Wrong songs</a>
   </nav>
 
   <form id="key-form">
@@ -75,6 +80,16 @@
       <summary id="marked-count">Not on YouTube</summary>
       <div id="marked-songs"></div>
     </details>
+  </section>
+
+  <section id="wrong" class="screen" hidden>
+    <h2>Wrong songs</h2>
+    <label for="playlist-box">Playlist</label>
+    <input id="playlist-box" list="playlist-names" placeholder="Click or type to search" autocomplete="off">
+    <datalist id="playlist-names"></datalist>
+    <p id="wrong-message" role="status"></p>
+    <div id="wrong-fix"></div>
+    <ul id="wrong-songs"></ul>
   </section>
 
   <script>
@@ -210,10 +225,11 @@
       form.requestSubmit();
     }
   </script>
-  <script src="spotify.js?v=3"></script>
-  <script src="fix.js?v=3"></script>
-  <script src="copy.js?v=3"></script>
-  <script src="report.js?v=3"></script>
-  <script src="screens.js?v=3"></script>
+  <script src="spotify.js?v=4"></script>
+  <script src="fix.js?v=4"></script>
+  <script src="copy.js?v=4"></script>
+  <script src="report.js?v=4"></script>
+  <script src="wrong.js?v=4"></script>
+  <script src="screens.js?v=4"></script>
 </body>
 </html>
