@@ -19,6 +19,7 @@
   <nav>
     <a href="#switches">Switches</a>
     <a href="#spotify">New copy</a>
+    <a href="#report">Last sync</a>
   </nav>
 
   <form id="key-form">
@@ -56,6 +57,12 @@
       <button id="copy-button">Copy link</button>
     </div>
     <p><a href="#spotify">Pick a different one</a></p>
+  </section>
+
+  <section id="report" class="screen" hidden>
+    <h2>Last sync</h2>
+    <p id="report-message" role="status"></p>
+    <div id="report-list"></div>
   </section>
 
   <script>
@@ -185,6 +192,7 @@
   </script>
   <script src="spotify.js"></script>
   <script src="copy.js"></script>
+  <script src="report.js"></script>
   <script src="screens.js"></script>
 </body>
 </html>
