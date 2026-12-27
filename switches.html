@@ -31,6 +31,11 @@
   <h2>Make a YouTube copy</h2>
   <button id="spotify-button">Show my Spotify playlists</button>
   <p id="spotify-message" role="status"></p>
+  <form id="copy-form" hidden>
+    <h3 id="copy-name"></h3>
+    <label><input type="radio" name="privacy" value="unlisted" checked> Unlisted (anyone with the link)</label>
+    <label><input type="radio" name="privacy" value="public"> Public (anyone can find it)</label>
+  </form>
   <ol id="spotify-list"></ol>
 
   <script>

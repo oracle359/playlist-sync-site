@@ -92,6 +92,18 @@ async function getStartDate(playlist, token) {
   return dates[0];
 }
 
+const copyForm = document.getElementById("copy-form");
+const copyName = document.getElementById("copy-name");
+let chosen = null;
+
+// Remember which playlist I picked, and show its options
+function choosePlaylist(playlist) {
+  chosen = playlist;
+  copyName.textContent = playlist.name;
+  copyForm.hidden = false;
+  copyForm.scrollIntoView({ behavior: "smooth" });
+}
+
 async function showSpotifyPlaylists(code) {
   spotifyMessage.textContent = "Loading your Spotify playlists...";
   try {
@@ -108,7 +120,10 @@ async function showSpotifyPlaylists(code) {
         ? new Date(playlist.startDate).toLocaleDateString("en-GB")
         : "no date";
       const row = document.createElement("li");
-      row.textContent = `${playlist.name} (${date})`;
+      const pick = document.createElement("button");
+      pick.textContent = `${playlist.name} (${date})`;
+      pick.addEventListener("click", () => choosePlaylist(playlist));
+      row.append(pick);
       spotifyList.append(row);
     }
     spotifyMessage.textContent = `${playlists.length} Spotify playlists loaded`;
