@@ -102,11 +102,23 @@ function choosePlaylist(playlist) {
   location.hash = "copy";
 }
 
+// Get the Spotify IDs of the playlists I already sync
+async function getSyncedIds() {
+  try {
+    const synced = await askGitHub("/contents/playlists.json");
+    return synced.map((playlist) => playlist.spotify_url.split("/playlist/")[1].split("?")[0]);
+  } catch {
+    return [];
+  }
+}
+
 async function showSpotifyPlaylists(code) {
   spotifyMessage.textContent = "Loading your Spotify playlists...";
   try {
     const token = await getSpotifyToken(code);
-    const playlists = await getMyPlaylists(token);
+    const syncedIds = await getSyncedIds();
+    const mine = await getMyPlaylists(token);
+    const playlists = mine.filter((playlist) => !syncedIds.includes(playlist.id));
     for (const [index, playlist] of playlists.entries()) {
       spotifyMessage.textContent = `Checking dates: ${index + 1} of ${playlists.length}`;
       playlist.startDate = await getStartDate(playlist, token);
@@ -124,7 +136,7 @@ async function showSpotifyPlaylists(code) {
       row.append(pick);
       spotifyList.append(row);
     }
-    spotifyMessage.textContent = `${playlists.length} Spotify playlists loaded`;
+    spotifyMessage.textContent = `${playlists.length} playlists without a YouTube copy`;
     spotifyButton.hidden = true;
   } catch (error) {
     spotifyMessage.textContent = `Couldn't load your Spotify playlists. ${error.message}`;
