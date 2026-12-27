@@ -1,73 +1,79 @@
-const reportMessage = document.getElementById("report-message");
-const reportList = document.getElementById("report-list");
-const reportFixes = document.getElementById("report-fixes");
+const makeButton = document.getElementById("make-copy");
+const copyMessage = document.getElementById("copy-message");
+const copyResult = document.getElementById("copy-result");
+const copyLink = document.getElementById("copy-link");
+const copyButton = document.getElementById("copy-button");
+const copyFixes = document.getElementById("copy-fixes");
 
-// Turn 1 into "1 song" and 2 into "2 songs"
-function countSongs(number) {
-  return number === 1 ? "1 song" : `${number} songs`;
+// Look in playlists.json for a playlist's YouTube copy
+async function findCopy(spotifyId) {
+  const synced = await askGitHub("/contents/playlists.json");
+  return synced.find((playlist) => playlist.spotify_url.includes(spotifyId));
 }
 
-// List what happened to one playlist, or nothing if it didn't change
-function describe(result) {
-  if (result.skipped) {
-    return [`Skipped, as Spotify gave error ${result.skipped}`];
-  }
-
-  const lines = [];
-  for (const title of result.added) lines.push(`Added: ${title}`);
-  for (const title of result.removed) lines.push(`Removed: ${title}`);
-  if (result.moved > 0) lines.push(`Moved: ${countSongs(result.moved)}`);
-  if (result.missing > 0) lines.push(`Couldn't find: ${countSongs(result.missing)}`);
-  return lines;
+function showLink(copy) {
+  copyLink.href = copy.youtube_url;
+  copyLink.textContent = copy.youtube_url;
+  copyResult.hidden = false;
 }
 
-// Add a playlist's name and its lines to the screen
-function addResult(name, lines) {
-  const heading = document.createElement("h3");
-  heading.textContent = name;
+// Say if any songs are missing, and show the box to fix them
+async function checkSongs(copy) {
+  const missing = await askGitHub("/contents/missing.json");
+  const songs = missing.filter((song) => song.playlist === copy.name);
+  showFixes(copyFixes, songs, () => checkSongs(copy));
 
-  const items = document.createElement("ul");
-  for (const line of lines) {
-    const item = document.createElement("li");
-    item.textContent = line;
-    items.append(item);
-  }
-  reportList.append(heading, items);
+  copyMessage.textContent = songs.length > 0
+    ? `${copy.name} was made, but ${countSongs(songs.length)} couldn't be found`
+    : `${copy.name} is ready to send`;
 }
 
-async function showReport() {
-  reportMessage.textContent = "Loading...";
+makeButton.addEventListener("click", async () => {
+  const playlist = chosen;
+  makeButton.disabled = true;
+  copyResult.hidden = true;
+  copyFixes.replaceChildren();
+  copyMessage.textContent = `Making ${playlist.name}. This can take a minute or two...`;
 
   try {
-    const report = await askGitHub("/contents/report.json");
-    const missing = await askGitHub("/contents/missing.json");
-    const finished = new Date(report.finished).toLocaleString("en-GB", {
-      dateStyle: "full",
-      timeStyle: "short"
-    });
+    let copy = await findCopy(playlist.id);
+    let finished = true;
 
-    reportList.replaceChildren();
-    let unchanged = 0;
-    for (const result of report.playlists) {
-      const lines = describe(result);
-      if (lines.length > 0) {
-        addResult(result.name, lines);
-      } else {
-        unchanged++;
+    if (!copy) {
+      try {
+        await runWorkflow("copy.yml", { spotify_id: playlist.id });
+      } catch {
+        finished = false;
+      }
+      copy = await findCopy(playlist.id);
+    }
+
+    if (!copy) {
+      copyMessage.textContent = `Couldn't make ${playlist.name}. Check it's public on Spotify, then try again.`;
+    } else {
+      showLink(copy);
+      await checkSongs(copy);
+      if (!finished) {
+        copyMessage.textContent = `${playlist.name} was made, but some songs may be missing. The nightly sync will add them.`;
       }
     }
-    reportMessage.textContent = `${finished}. Playlists with nothing to report: ${unchanged}`;
-    showFixes(reportFixes, missing, showReport);
   } catch (error) {
-    reportMessage.textContent = `Couldn't load the report. ${error.message}`;
+    copyMessage.textContent = `Something went wrong. ${error.message}`;
   }
-}
 
-// Load the report whenever I open this screen, once there's a key to use
-function openReport() {
-  if (location.hash === "#report" && keyBox.value) showReport();
-}
+  makeButton.disabled = false;
+});
 
-addEventListener("hashchange", openReport);
-form.addEventListener("submit", openReport);
-openReport();
+copyButton.addEventListener("click", async () => {
+  await navigator.clipboard.writeText(copyLink.href);
+  copyMessage.textContent = "Link copied";
+});
+
+// Start fresh when I go back and pick a different one
+addEventListener("hashchange", () => {
+  if (location.hash === "#spotify" && !makeButton.disabled) {
+    copyResult.hidden = true;
+    copyFixes.replaceChildren();
+    copyMessage.textContent = "";
+  }
+});

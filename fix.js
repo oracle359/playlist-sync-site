@@ -76,8 +76,9 @@ function makeSong(song, group, choices) {
 }
 
 // Send my choices to GitHub, wait for the sync, then update the screen
-async function saveFixes(choices, note, afterSync) {
-  if (Object.keys(choices).length === 0) {
+async function saveFixes(box, choices, note, afterSync) {
+  const total = Object.keys(choices).length;
+  if (total === 0) {
     note.textContent = "Choose a song or paste a link first";
     return;
   }
@@ -87,6 +88,13 @@ async function saveFixes(choices, note, afterSync) {
   try {
     await runWorkflow("fix.yml", { choices: JSON.stringify(choices) });
     await afterSync();
+
+    const done = document.createElement("p");
+    done.className = "done";
+    done.setAttribute("role", "status");
+    done.textContent = `✓ All done. ${countSongs(total)} saved, and your playlists are synced.`;
+    box.prepend(done);
+    done.scrollIntoView({ block: "center" });
   } catch (error) {
     note.textContent = `Something went wrong. ${error.message}`;
   }
@@ -110,6 +118,6 @@ function showFixes(box, songs, afterSync) {
   button.textContent = "Save and sync";
   const note = document.createElement("p");
   note.setAttribute("role", "status");
-  button.addEventListener("click", () => saveFixes(choices, note, afterSync));
+  button.addEventListener("click", () => saveFixes(box, choices, note, afterSync));
   box.append(button, note);
 }
