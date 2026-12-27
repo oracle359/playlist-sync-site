@@ -1,6 +1,7 @@
 const reportMessage = document.getElementById("report-message");
 const reportList = document.getElementById("report-list");
 const reportFixes = document.getElementById("report-fixes");
+const reportWarning = document.getElementById("report-warning");
 
 // Turn 1 into "1 song" and 2 into "2 songs"
 function countSongs(number) {
@@ -35,6 +36,22 @@ function addResult(name, lines) {
   reportList.append(heading, items);
 }
 
+// Warn me if the nightly sync has failed since this report was made
+async function checkNightly(finished) {
+  const answer = await askGitHub("/actions/workflows/nightly.yml/runs?status=completed&per_page=1");
+  const run = answer.workflow_runs[0];
+  const failed = run && run.conclusion !== "success" && new Date(run.updated_at) > new Date(finished);
+
+  reportWarning.hidden = !failed;
+  if (failed) {
+    const day = new Date(run.updated_at).toLocaleDateString("en-GB", { dateStyle: "full" });
+    reportWarning.replaceChildren(
+      `The nightly sync didn't finish on ${day}, so this report is from an earlier one. `,
+      makeLink("See what went wrong", run.html_url)
+    );
+  }
+}
+
 async function showReport() {
   reportMessage.textContent = "Loading...";
 
@@ -58,6 +75,7 @@ async function showReport() {
     }
     reportMessage.textContent = `${finished}. Playlists with nothing to report: ${unchanged}`;
     showFixes(reportFixes, missing, showReport);
+    await checkNightly(report.finished);
   } catch (error) {
     reportMessage.textContent = `Couldn't load the report. ${error.message}`;
   }

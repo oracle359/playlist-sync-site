@@ -11,6 +11,7 @@
     nav a { display: inline-block; padding: 0.75rem 1rem; }
     nav a.current { font-weight: bold; border-bottom: 3px solid; }
     fieldset { margin: 1rem 0; }
+    .warning { padding: 1rem; background: #ffe5d9; color: #5c1a00; font-weight: bold; }
     .done { padding: 1rem; background: #d8f3dc; color: #123d1f; font-weight: bold; }
     legend { font-weight: bold; }
     input[type="url"] { box-sizing: border-box; width: 100%; padding: 0.75rem; font-size: 1rem; }
@@ -66,6 +67,7 @@
 
   <section id="report" class="screen" hidden>
     <h2>Last sync</h2>
+    <p id="report-warning" class="warning" role="status" hidden></p>
     <p id="report-message" role="status"></p>
     <div id="report-list"></div>
     <div id="report-fixes"></div>
