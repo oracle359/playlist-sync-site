@@ -49,7 +49,13 @@
   <section id="copy" class="screen" hidden>
     <h2 id="copy-name"></h2>
     <p>The YouTube copy will be unlisted, so only people with the link can find it.</p>
-    <a href="#spotify">Pick a different one</a>
+    <button id="make-copy">Make the YouTube copy</button>
+    <p id="copy-message" role="status"></p>
+    <div id="copy-result" hidden>
+      <p><a id="copy-link" target="_blank" rel="noopener"></a></p>
+      <button id="copy-button">Copy link</button>
+    </div>
+    <p><a href="#spotify">Pick a different one</a></p>
   </section>
 
   <script>
@@ -80,17 +86,14 @@
       return reply.json();
     }
 
-    // Start the Save switches workflow, then wait for it to finish
-    async function saveChanges() {
-      const started = await askGitHub("/actions/workflows/switches.yml/dispatches", {
+    // Start a GitHub workflow, then wait up to 5 minutes for it to finish
+    async function runWorkflow(file, inputs) {
+      const started = await askGitHub(`/actions/workflows/${file}/dispatches`, {
         method: "POST",
-        body: JSON.stringify({
-          ref: "main",
-          inputs: { changes: JSON.stringify(changes) }
-        })
+        body: JSON.stringify({ ref: "main", inputs: inputs })
       });
 
-      for (let check = 0; check < 40; check++) {
+      for (let check = 0; check < 100; check++) {
         await new Promise((resolve) => setTimeout(resolve, 3000));
         const run = await askGitHub(`/actions/runs/${started.workflow_run_id}`);
         if (run.status === "completed") {
@@ -157,7 +160,7 @@
       list.inert = true;
 
       try {
-        await saveChanges();
+        await runWorkflow("switches.yml", { changes: JSON.stringify(changes) });
         changes = {};
         saveButton.hidden = true;
         message.textContent = "Saved";
@@ -181,6 +184,7 @@
     }
   </script>
   <script src="spotify.js"></script>
+  <script src="copy.js"></script>
   <script src="screens.js"></script>
 </body>
 </html>
