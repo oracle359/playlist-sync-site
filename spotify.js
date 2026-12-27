@@ -92,16 +92,14 @@ async function getStartDate(playlist, token) {
   return dates[0];
 }
 
-const copyForm = document.getElementById("copy-form");
 const copyName = document.getElementById("copy-name");
 let chosen = null;
 
-// Remember which playlist I picked, and show its options
+// Remember which playlist I picked, and go to the copy screen
 function choosePlaylist(playlist) {
   chosen = playlist;
   copyName.textContent = playlist.name;
-  copyForm.hidden = false;
-  copyForm.scrollIntoView({ behavior: "smooth" });
+  location.hash = "copy";
 }
 
 async function showSpotifyPlaylists(code) {
@@ -138,7 +136,7 @@ spotifyButton.addEventListener("click", signIn);
 // If Spotify has just sent me back, tidy the address and carry on
 const answer = new URLSearchParams(location.search);
 if (answer.has("state")) {
-  history.replaceState(null, "", location.pathname);
+  history.replaceState(null, "", location.pathname + "#spotify");
   if (answer.get("state") !== sessionStorage.getItem("spotify-visit")) {
     spotifyMessage.textContent = "That sign-in didn't start here, so please try again";
   } else if (answer.has("code")) {
