@@ -73,14 +73,42 @@ async function getMyPlaylists(token) {
   return mine;
 }
 
+// Only keep the dates for next time on a private device
+const dateStore = localStorage.getItem("playlist-key") ? localStorage : sessionStorage;
+const savedDates = JSON.parse(dateStore.getItem("spotify-dates") ?? "{}");
+
+// Find when a playlist's first song was added
+async function getStartDate(playlist, token) {
+  if (savedDates[playlist.id]) return savedDates[playlist.id];
+
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  const url = `https://api.spotify.com/v1/playlists/${playlist.id}/items?limit=100&fields=items(added_at)`;
+  const page = await askSpotify(url, token);
+  const dates = page.items.map((item) => item.added_at).filter(Boolean).sort();
+  if (dates.length === 0) return "";
+
+  savedDates[playlist.id] = dates[0];
+  dateStore.setItem("spotify-dates", JSON.stringify(savedDates));
+  return dates[0];
+}
+
 async function showSpotifyPlaylists(code) {
   spotifyMessage.textContent = "Loading your Spotify playlists...";
   try {
     const token = await getSpotifyToken(code);
     const playlists = await getMyPlaylists(token);
+    for (const [index, playlist] of playlists.entries()) {
+      spotifyMessage.textContent = `Checking dates: ${index + 1} of ${playlists.length}`;
+      playlist.startDate = await getStartDate(playlist, token);
+    }
+    playlists.sort((a, b) => b.startDate.localeCompare(a.startDate));
+
     for (const playlist of playlists) {
+      const date = playlist.startDate
+        ? new Date(playlist.startDate).toLocaleDateString("en-GB")
+        : "no date";
       const row = document.createElement("li");
-      row.textContent = playlist.name;
+      row.textContent = `${playlist.name} (${date})`;
       spotifyList.append(row);
     }
     spotifyMessage.textContent = `${playlists.length} Spotify playlists loaded`;
