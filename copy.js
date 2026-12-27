@@ -28,34 +28,55 @@ async function checkSongs(copy) {
     : `${copy.name} is ready to send`;
 }
 
+// Wait for GitHub to finish a copy, then show its link and any missing songs
+async function finishCopy(making) {
+  makeButton.disabled = true;
+  copyMessage.textContent = `Making ${making.name}. This can take a minute or two...`;
+
+  try {
+    let finished = true;
+    try {
+      await waitForRun(making.run);
+    } catch {
+      finished = false;
+    }
+
+    const copy = await findCopy(making.id);
+    sessionStorage.removeItem("making");
+
+    if (!copy) {
+      copyMessage.textContent = `Couldn't make ${making.name}. Check it's public on Spotify, then try again.`;
+    } else {
+      showLink(copy);
+      await checkSongs(copy);
+      if (!finished) {
+        copyMessage.textContent = `${making.name} was made, but some songs may be missing. The nightly sync will add them.`;
+      }
+    }
+  } catch (error) {
+    copyMessage.textContent = `Something went wrong. ${error.message}`;
+  }
+
+  makeButton.disabled = false;
+}
+
 makeButton.addEventListener("click", async () => {
   const playlist = chosen;
   makeButton.disabled = true;
   copyResult.hidden = true;
   copyFixes.replaceChildren();
-  copyMessage.textContent = `Making ${playlist.name}. This can take a minute or two...`;
+  copyMessage.textContent = `Starting ${playlist.name}...`;
 
   try {
-    let copy = await findCopy(playlist.id);
-    let finished = true;
-
-    if (!copy) {
-      try {
-        await runWorkflow("copy.yml", { spotify_id: playlist.id });
-      } catch {
-        finished = false;
-      }
-      copy = await findCopy(playlist.id);
-    }
-
-    if (!copy) {
-      copyMessage.textContent = `Couldn't make ${playlist.name}. Check it's public on Spotify, then try again.`;
-    } else {
+    const copy = await findCopy(playlist.id);
+    if (copy) {
       showLink(copy);
       await checkSongs(copy);
-      if (!finished) {
-        copyMessage.textContent = `${playlist.name} was made, but some songs may be missing. The nightly sync will add them.`;
-      }
+    } else {
+      const run = await startWorkflow("copy.yml", { spotify_id: playlist.id });
+      const making = { id: playlist.id, name: playlist.name, run: run };
+      sessionStorage.setItem("making", JSON.stringify(making));
+      await finishCopy(making);
     }
   } catch (error) {
     copyMessage.textContent = `Something went wrong. ${error.message}`;
@@ -78,7 +99,15 @@ addEventListener("hashchange", () => {
   }
 });
 
-// Warn me before I refresh or close the page while a copy is being made
-addEventListener("beforeunload", (event) => {
-  if (makeButton.disabled) event.preventDefault();
-});
+// If I refreshed while a copy was being made, carry on where I left off
+const making = JSON.parse(sessionStorage.getItem("making"));
+if (making) {
+  chosen = making;
+  copyName.textContent = making.name;
+  location.hash = "copy";
+  if (keyBox.value) {
+    finishCopy(making);
+  } else {
+    form.addEventListener("submit", () => finishCopy(making), { once: true });
+  }
+}

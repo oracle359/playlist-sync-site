@@ -101,16 +101,20 @@
       return reply.json();
     }
 
-    // Start a GitHub workflow, then wait up to 5 minutes for it to finish
-    async function runWorkflow(file, inputs) {
+    // Start a GitHub workflow, and return its run number
+    async function startWorkflow(file, inputs) {
       const started = await askGitHub(`/actions/workflows/${file}/dispatches`, {
         method: "POST",
         body: JSON.stringify({ ref: "main", inputs: inputs })
       });
+      return started.workflow_run_id;
+    }
 
+    // Wait up to 5 minutes for a run to finish
+    async function waitForRun(runId) {
       for (let check = 0; check < 100; check++) {
         await new Promise((resolve) => setTimeout(resolve, 3000));
-        const run = await askGitHub(`/actions/runs/${started.workflow_run_id}`);
+        const run = await askGitHub(`/actions/runs/${runId}`);
         if (run.status === "completed") {
           if (run.conclusion !== "success") {
             throw new Error("The workflow didn't finish properly");
@@ -119,6 +123,10 @@
         }
       }
       throw new Error("GitHub is taking a long time, so check your Actions page");
+    }
+
+    async function runWorkflow(file, inputs) {
+      await waitForRun(await startWorkflow(file, inputs));
     }
 
     // Make one tick box per playlist
@@ -198,10 +206,10 @@
       form.requestSubmit();
     }
   </script>
-  <script src="spotify.js"></script>
-  <script src="fix.js"></script>
-  <script src="copy.js"></script>
-  <script src="report.js"></script>
-  <script src="screens.js"></script>
+  <script src="spotify.js?v=2"></script>
+  <script src="fix.js?v=2"></script>
+  <script src="copy.js?v=2"></script>
+  <script src="report.js?v=2"></script>
+  <script src="screens.js?v=2"></script>
 </body>
 </html>
